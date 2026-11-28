@@ -1,10 +1,10 @@
-package tn.esprit.msreclamations;
+package com.travelguard.reclamations;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
-class MsReclamationsApplicationTests {
+class ReclamationsApplicationTests {
 
     @Test
     void contextLoads() {
