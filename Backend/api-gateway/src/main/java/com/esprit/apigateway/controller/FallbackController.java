@@ -35,4 +35,13 @@ public class FallbackController {
                 "degraded", true
         ));
     }
+
+    @RequestMapping("/fallback/reclamation")
+    public ResponseEntity<Map<String, Object>> reclamationFallback() {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of(
+                "service", "ms-reclamation",
+                "message", "Service Reclamation temporairement indisponible",
+                "degraded", true
+        ));
+    }
 }
