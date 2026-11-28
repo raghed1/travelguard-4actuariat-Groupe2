@@ -26,4 +26,13 @@ public class FallbackController {
                 "degraded", true
         ));
     }
+
+    @RequestMapping("/fallback/indemnisation")
+    public ResponseEntity<Map<String, Object>> indemnisationFallback() {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of(
+                "service", "ms-indemnisation",
+                "message", "Service Indemnisation temporairement indisponible",
+                "degraded", true
+        ));
+    }
 }
