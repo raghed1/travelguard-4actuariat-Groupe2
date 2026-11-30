@@ -243,7 +243,7 @@ mvn spring-boot:run
 
 ### 4. Lancer le microservice IA
 
-Dans le dossier `Backend/ms-ai/` :
+Dans le dossier `Backend/microservices/ms-ai/` :
 
 ```bash
 python -m venv venv

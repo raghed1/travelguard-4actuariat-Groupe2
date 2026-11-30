@@ -44,4 +44,13 @@ public class FallbackController {
                 "degraded", true
         ));
     }
+
+    @RequestMapping("/fallback/ai")
+    public ResponseEntity<Map<String, Object>> aiFallback() {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of(
+                "service", "travelguard-ai",
+                "message", "TravelGuard AI service temporarily unavailable",
+                "degraded", true
+        ));
+    }
 }
