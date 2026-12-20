@@ -3,12 +3,15 @@ package esprit.msassurance.service;
 
 
 
+
+
 import esprit.msassurance.entity.Guarantee;
+
 import java.util.List;
 
-public interface IGuaranteeService {
+public interface GuaranteeService {
 
-    Guarantee addGuarantee(Guarantee guarantee);
+    Guarantee createGuarantee(Guarantee guarantee);
 
     List<Guarantee> getAllGuarantees();
 
