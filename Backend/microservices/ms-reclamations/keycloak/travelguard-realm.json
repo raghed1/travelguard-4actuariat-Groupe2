@@ -1,0 +1,145 @@
+{
+  "realm": "travelguard",
+  "displayName": "TravelGuard",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      {
+        "name": "CLIENT",
+        "description": "Declare des reclamations et gere seulement les siennes"
+      },
+      {
+        "name": "GESTIONNAIRE",
+        "description": "Consulte toutes les reclamations, approuve ou refuse"
+      },
+      {
+        "name": "AGENT",
+        "description": "Consulte toutes les reclamations"
+      },
+      {
+        "name": "ADMIN",
+        "description": "Administre la plateforme"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "travelguard-postman",
+      "name": "Tests Postman et Swagger",
+      "description": "Developpement seulement : jeton par nom d'utilisateur et mot de passe, sans secret",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "fullScopeAllowed": true
+    },
+    {
+      "clientId": "travelguard-front",
+      "name": "Application Angular",
+      "description": "Connexion par la page Keycloak (Authorization Code + PKCE)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": true,
+      "rootUrl": "http://localhost:4200",
+      "redirectUris": [
+        "http://localhost:4200/*"
+      ],
+      "webOrigins": [
+        "http://localhost:4200"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      }
+    }
+  ],
+  "users": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "username": "lina",
+      "email": "lina@travelguard.test",
+      "firstName": "Lina",
+      "lastName": "Client",
+      "enabled": true,
+      "emailVerified": true,
+      "requiredActions": [],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "lina123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CLIENT"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "username": "gestionnaire",
+      "email": "gestionnaire@travelguard.test",
+      "firstName": "Test",
+      "lastName": "Gestionnaire",
+      "enabled": true,
+      "emailVerified": true,
+      "requiredActions": [],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "gestionnaire123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "GESTIONNAIRE"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "username": "agent",
+      "email": "agent@travelguard.test",
+      "firstName": "Test",
+      "lastName": "Agent",
+      "enabled": true,
+      "emailVerified": true,
+      "requiredActions": [],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "agent123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "AGENT"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "username": "admin",
+      "email": "admin@travelguard.test",
+      "firstName": "Test",
+      "lastName": "Admin",
+      "enabled": true,
+      "emailVerified": true,
+      "requiredActions": [],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ADMIN"
+      ]
+    }
+  ]
+}

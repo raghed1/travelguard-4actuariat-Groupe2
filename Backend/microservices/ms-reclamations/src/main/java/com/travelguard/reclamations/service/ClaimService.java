@@ -4,6 +4,7 @@ import com.travelguard.reclamations.model.Claim;
 import com.travelguard.reclamations.model.ClaimDocument;
 import com.travelguard.reclamations.model.ClaimHistory;
 import com.travelguard.reclamations.model.ClaimStatus;
+import com.travelguard.reclamations.producer.ClaimEventProducer;
 import com.travelguard.reclamations.repository.ClaimDocumentRepository;
 import com.travelguard.reclamations.repository.ClaimHistoryRepository;
 import com.travelguard.reclamations.repository.ClaimRepository;
@@ -13,6 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Logique metier de MS3 : reclamations, justificatifs et historique.
@@ -29,29 +31,41 @@ public class ClaimService {
     private final ClaimDocumentRepository documentRepository;
     private final ClaimHistoryRepository historyRepository;
     private final SequenceGeneratorService sequences;
+    private final ClaimVerificationService verificationService;
+    private final ClaimEventProducer eventProducer;
 
     public ClaimService(ClaimRepository claimRepository,
                         ClaimDocumentRepository documentRepository,
                         ClaimHistoryRepository historyRepository,
-                        SequenceGeneratorService sequences) {
+                        SequenceGeneratorService sequences,
+                        ClaimVerificationService verificationService,
+                        ClaimEventProducer eventProducer) {
         this.claimRepository = claimRepository;
         this.documentRepository = documentRepository;
         this.historyRepository = historyRepository;
         this.sequences = sequences;
+        this.verificationService = verificationService;
+        this.eventProducer = eventProducer;
     }
 
     // ================= CLAIMS =================
 
-    public Claim create(Claim claim) {
-        if (claim.getClientId() == null || claim.getContractId() == null || claim.getTravelId() == null
+    /** @param clientId identifiant Keycloak de l'utilisateur connecte : remplace toute valeur envoyee dans le JSON */
+    public Claim create(String clientId, Claim claim) {
+        claim.setClientId(clientId);
+        if (claim.getContractId() == null || claim.getTravelId() == null
                 || claim.getClaimType() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "clientId, contractId, travelId et claimType sont obligatoires");
+                    "contractId, travelId et claimType sont obligatoires");
         }
         if (claim.getRequestedAmount() == null || claim.getRequestedAmount() <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "requestedAmount doit etre superieur a 0");
         }
+
+        // Communication synchrone : verifier le contrat (MS1) et le voyage (MS2) via OpenFeign.
+        // Fait avant de generer l'id : une reclamation refusee ne consomme pas de numero.
+        verificationService.verify(claim);
 
         // Ces champs ne sont jamais pris depuis le client
         LocalDateTime now = LocalDateTime.now();
@@ -62,10 +76,11 @@ public class ClaimService {
         claim.setCreatedAt(now);
         claim.setUpdatedAt(now);
 
-        // TODO (phase 4) : verifier le contrat (MS1) et le voyage (MS2) via OpenFeign,
-        //                  puis publier l'evenement ClaimCreated sur RabbitMQ.
         Claim saved = claimRepository.save(claim);
         addHistory(saved.getId(), null, ClaimStatus.SUBMITTED, "Reclamation declaree");
+
+        // Communication asynchrone : apres l'INSERT, on publie claim.created (MS5 calcule le score)
+        eventProducer.publishClaimCreated(saved);
         return saved;
     }
 
@@ -79,7 +94,7 @@ public class ClaimService {
                         "Reclamation introuvable avec l'id " + id));
     }
 
-    public List<Claim> getByClient(Long clientId) {
+    public List<Claim> getByClient(String clientId) {
         return claimRepository.findByClientId(clientId);
     }
 
@@ -99,6 +114,9 @@ public class ClaimService {
         if (data.getDescription() != null) claim.setDescription(data.getDescription());
         if (data.getIncidentDate() != null) claim.setIncidentDate(data.getIncidentDate());
         if (data.getRequestedAmount() != null) claim.setRequestedAmount(data.getRequestedAmount());
+
+        // Le type, la date ou le montant ont pu changer : on reverifie couverture, plafond et dates du voyage
+        verificationService.verify(claim);
         claim.setUpdatedAt(LocalDateTime.now());
 
         Claim saved = claimRepository.save(claim);
@@ -132,7 +150,28 @@ public class ClaimService {
         Claim saved = claimRepository.save(claim);
         addHistory(id, current, target, comment);
 
-        // TODO (phase 4) : si target == APPROVED -> publier ClaimApproved sur RabbitMQ (vers MS4).
+        // Communication asynchrone : reclamation approuvee -> claim.approved (MS4 calcule l'indemnisation)
+        if (target == ClaimStatus.APPROVED) {
+            eventProducer.publishClaimApproved(saved);
+        }
+        return saved;
+    }
+
+    /**
+     * Appelee par ClaimScoredConsumer quand MS5 (IA) publie claim.scored.
+     * Idempotente : si le meme score arrive deux fois (livraison "au moins une fois"), rien ne change.
+     */
+    public Claim updateRiskScore(Long id, Double riskScore, String riskLevel) {
+        Claim claim = getById(id); // 404 si la reclamation n'existe pas
+        if (Objects.equals(claim.getRiskScore(), riskScore) && Objects.equals(claim.getRiskLevel(), riskLevel)) {
+            return claim;
+        }
+        claim.setRiskScore(riskScore);
+        claim.setRiskLevel(riskLevel);
+        claim.setUpdatedAt(LocalDateTime.now());
+        Claim saved = claimRepository.save(claim);
+        addHistory(id, saved.getStatus(), saved.getStatus(),
+                "Score de risque IA : " + riskScore + " (" + riskLevel + ")");
         return saved;
     }
 

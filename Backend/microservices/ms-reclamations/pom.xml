@@ -38,6 +38,26 @@
             <artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
         </dependency>
 
+        <!-- Communication synchrone : clients HTTP declaratifs (@FeignClient) vers ms-assurance et voyage -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+
+        <!-- Communication asynchrone : RabbitMQ (RabbitTemplate, @RabbitListener, proprietes spring.rabbitmq.*).
+             Spring Boot 4.2 : c'est l'equivalent de spring-boot-starter-amqp de l'atelier (Boot 4.0) ;
+             en 4.2, spring-boot-starter-amqp est devenu un client AMQP 1.0 generique (proprietes spring.amqp.*). -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-rabbitmq</artifactId>
+        </dependency>
+
+        <!-- Securite : MS3 est un "resource server" qui verifie les jetons JWT de Keycloak -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+        </dependency>
+
         <!-- Observabilite : /actuator/health, /actuator/info, /actuator/metrics -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -61,6 +81,17 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Tests des regles d'acces (MockMvc + Spring Security) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-resource-server-test</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

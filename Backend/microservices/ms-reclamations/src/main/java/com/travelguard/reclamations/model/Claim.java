@@ -11,7 +11,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-/** Sinistre declare par un voyageur. clientId / contractId / travelId viennent de MS1 et MS2. */
+/** Sinistre declare par un voyageur. clientId vient de Keycloak, contractId de MS1, travelId de MS2. */
 @Document(collection = "claims")
 @Getter
 @Setter
@@ -22,8 +22,9 @@ public class Claim {
     @Id
     private Long id;
 
+    /** Identifiant Keycloak du client (champ "sub" du jeton), jamais lu dans le corps de la requete. */
     @Indexed
-    private Long clientId;
+    private String clientId;
     private Long contractId;
     private Long travelId;
 
