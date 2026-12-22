@@ -8,7 +8,7 @@ import java.util.List;
 
 public interface ClaimRepository extends MongoRepository<Claim, Long> {
 
-    List<Claim> findByClientId(Long clientId);
+    List<Claim> findByClientId(String clientId);
 
     List<Claim> findByStatus(ClaimStatus status);
 }
