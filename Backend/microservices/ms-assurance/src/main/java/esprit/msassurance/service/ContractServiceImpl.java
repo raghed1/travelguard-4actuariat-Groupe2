@@ -9,7 +9,7 @@ import esprit.msassurance.entity.ContractGuarantee;
 import esprit.msassurance.entity.ContractStatus;
 import esprit.msassurance.repository.ContractGuaranteeRepository;
 import esprit.msassurance.repository.ContractRepository;
-
+import esprit.msassurance.dto.ContractFinalizedMessage;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
@@ -28,16 +28,26 @@ public class ContractServiceImpl implements ContractService {
     private final ContractRepository contractRepository;
     private final TravelClient travelClient;
     private final ContractGuaranteeRepository contractGuaranteeRepository;
+    private final ContractRabbitMQProducer contractRabbitMQProducer;
 
     // CREATE CONTRACT WITH OPENFEIGN
     @Override
     public Contract createContract(ContractRequest request) {
 
+        // CHECK CONTRACT NUMBER
         if (request.contractNumber() == null ||
                 request.contractNumber().isBlank()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Contract number is required"
+            );
+        }
+
+        // CHECK TRAVEL ID
+        if (request.travelId() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Travel ID is required"
             );
         }
 
@@ -49,19 +59,12 @@ public class ContractServiceImpl implements ContractService {
             );
         }
 
+        // CHECK IF CONTRACT NUMBER ALREADY EXISTS
         if (contractRepository.existsByContractNumber(
                 request.contractNumber())) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "Contract number already exists"
-            );
-        }
-
-        if (request.clientId() == null ||
-                request.travelId() == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Client ID and Travel ID are required"
             );
         }
 
@@ -77,13 +80,18 @@ public class ContractServiceImpl implements ContractService {
             );
         }
 
-        if (travel == null || travel.destination() == null) {
+        // VALIDATE TRAVEL INFORMATION
+        if (travel == null ||
+                travel.id() == null ||
+                travel.clientId() == null ||
+                travel.destination() == null) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Invalid travel information received"
             );
         }
 
+        // VALIDATE TRAVEL DATES
         if (travel.departureDate() == null ||
                 travel.returnDate() == null ||
                 travel.departureDate().isAfter(travel.returnDate())) {
@@ -97,7 +105,10 @@ public class ContractServiceImpl implements ContractService {
         Contract contract = new Contract();
 
         contract.setContractNumber(request.contractNumber());
-        contract.setClientId(request.clientId());
+
+        // CLIENT ID IS RECOVERED FROM MS VOYAGE
+        contract.setClientId(travel.clientId());
+
         contract.setTravelId(travel.id());
 
         contract.setDestination(
@@ -139,6 +150,7 @@ public class ContractServiceImpl implements ContractService {
 
         Contract existing = getContractById(id);
 
+        // ONLY DRAFT CONTRACTS CAN BE UPDATED
         if (existing.getStatus() != ContractStatus.DRAFT) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
@@ -146,11 +158,22 @@ public class ContractServiceImpl implements ContractService {
             );
         }
 
-        if (updatedContract.getTravelId() == null ||
-                updatedContract.getClientId() == null) {
+        // CHECK TRAVEL ID
+        if (updatedContract.getTravelId() == null) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Client ID and Travel ID are required"
+                    "Travel ID is required"
+            );
+        }
+
+        // CHECK IF THE NEW TRAVEL ALREADY HAS ANOTHER CONTRACT
+        Long newTravelId = updatedContract.getTravelId();
+
+        if (!newTravelId.equals(existing.getTravelId()) &&
+                contractRepository.existsByTravelId(newTravelId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "This travel already has a contract"
             );
         }
 
@@ -158,9 +181,7 @@ public class ContractServiceImpl implements ContractService {
         TravelResponse travel;
 
         try {
-            travel = travelClient.getTravelById(
-                    updatedContract.getTravelId()
-            );
+            travel = travelClient.getTravelById(newTravelId);
         } catch (Exception e) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
@@ -168,7 +189,11 @@ public class ContractServiceImpl implements ContractService {
             );
         }
 
-        if (travel == null || travel.destination() == null ||
+        // VALIDATE TRAVEL INFORMATION
+        if (travel == null ||
+                travel.id() == null ||
+                travel.clientId() == null ||
+                travel.destination() == null ||
                 travel.departureDate() == null ||
                 travel.returnDate() == null) {
             throw new ResponseStatusException(
@@ -177,6 +202,7 @@ public class ContractServiceImpl implements ContractService {
             );
         }
 
+        // VALIDATE TRAVEL DATES
         if (travel.departureDate().isAfter(travel.returnDate())) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
@@ -184,7 +210,10 @@ public class ContractServiceImpl implements ContractService {
             );
         }
 
-        existing.setClientId(updatedContract.getClientId());
+        // UPDATE CONTRACT WITH DATA FROM MS VOYAGE
+        // CLIENT ID CANNOT BE CHANGED MANUALLY
+        existing.setClientId(travel.clientId());
+
         existing.setTravelId(travel.id());
 
         existing.setDestination(
@@ -221,7 +250,7 @@ public class ContractServiceImpl implements ContractService {
 
         Contract contract = getContractById(id);
 
-        // Check contract status
+        // CHECK CONTRACT STATUS
         if (contract.getStatus() != ContractStatus.DRAFT) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
@@ -229,7 +258,7 @@ public class ContractServiceImpl implements ContractService {
             );
         }
 
-        // Check that contract has at least one guarantee
+        // CHECK THAT CONTRACT HAS AT LEAST ONE GUARANTEE
         List<ContractGuarantee> guarantees =
                 contractGuaranteeRepository.findByContractId(id);
 
@@ -240,21 +269,57 @@ public class ContractServiceImpl implements ContractService {
             );
         }
 
-        // Recalculate total premium
-        BigDecimal total = BigDecimal.ZERO;
+        // RECALCULATE TOTALS
+        BigDecimal totalPremium = BigDecimal.ZERO;
+        BigDecimal totalCoverageLimit = BigDecimal.ZERO;
+        BigDecimal totalDeductible = BigDecimal.ZERO;
 
         for (ContractGuarantee cg : guarantees) {
+
             if (cg.getPremium() != null) {
-                total = total.add(cg.getPremium());
+                totalPremium = totalPremium.add(cg.getPremium());
+            }
+
+            if (cg.getCoverageLimit() != null) {
+                totalCoverageLimit =
+                        totalCoverageLimit.add(cg.getCoverageLimit());
+            }
+
+            if (cg.getDeductible() != null) {
+                totalDeductible =
+                        totalDeductible.add(cg.getDeductible());
             }
         }
 
-        contract.setPremium(total);
+        // UPDATE CONTRACT TOTALS
+        contract.setPremium(totalPremium);
+        contract.setCoverageLimit(totalCoverageLimit);
+        contract.setDeductible(totalDeductible);
 
-        // Activate contract
+        // CHANGE STATUS TO ACTIVE
         contract.setStatus(ContractStatus.ACTIVE);
 
-        return contractRepository.save(contract);
-    }
+        // SAVE CONTRACT
+        Contract savedContract = contractRepository.save(contract);
 
+        // BUILD MESSAGE FOR MS AI
+        ContractFinalizedMessage message = new ContractFinalizedMessage(
+                savedContract.getId(),
+                savedContract.getContractNumber(),
+                savedContract.getClientId(),
+                savedContract.getTravelId(),
+                savedContract.getDestination(),
+                savedContract.getStartDate(),
+                savedContract.getEndDate(),
+                savedContract.getPremium(),
+                savedContract.getCoverageLimit(),
+                savedContract.getDeductible(),
+                savedContract.getStatus().name()
+        );
+
+        // PUBLISH EVENT TO RABBITMQ
+        contractRabbitMQProducer.publishContract(message);
+
+        return savedContract;
+    }
 }
