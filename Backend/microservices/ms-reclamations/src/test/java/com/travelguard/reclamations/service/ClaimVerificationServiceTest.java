@@ -98,6 +98,33 @@ class ClaimVerificationServiceTest {
     }
 
     @Test
+    void contratDUnAutreClient_403() {
+        when(assuranceClient.getContract(anyLong()))
+                .thenThrow(new FeignException.Forbidden("forbidden", request(), null, null));
+        assertThatThrownBy(() -> service.verify(claim()))
+                .satisfies(e -> assertThat(statusOf(e)).isEqualTo(HttpStatus.FORBIDDEN))
+                .hasMessageContaining("Contrat 12");
+    }
+
+    @Test
+    void voyageRefuseParMs2_403() {
+        contract("ACTIVE", 3L, guarantee("FRAIS_MEDICAUX", 3000.0));
+        when(voyageClient.getTravel(3L))
+                .thenThrow(new FeignException.Forbidden("forbidden", request(), null, null));
+        assertThatThrownBy(() -> service.verify(claim()))
+                .satisfies(e -> assertThat(statusOf(e)).isEqualTo(HttpStatus.FORBIDDEN))
+                .hasMessageContaining("Voyage 3");
+    }
+
+    @Test
+    void jetonRefuseParMs1_502() {
+        when(assuranceClient.getContract(anyLong()))
+                .thenThrow(new FeignException.Unauthorized("unauthorized", request(), null, null));
+        assertThatThrownBy(() -> service.verify(claim()))
+                .satisfies(e -> assertThat(statusOf(e)).isEqualTo(HttpStatus.BAD_GATEWAY));
+    }
+
+    @Test
     void serviceAssuranceArrete_503() {
         when(assuranceClient.getContract(anyLong()))
                 .thenThrow(new FeignException.ServiceUnavailable("no instance", request(), null, null));

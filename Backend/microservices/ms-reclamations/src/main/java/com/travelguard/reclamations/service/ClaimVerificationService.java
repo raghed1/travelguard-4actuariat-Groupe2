@@ -36,7 +36,8 @@ import java.util.function.Supplier;
  * Erreurs de la communication distante :
  *  - le service repond 404                    (FeignException.NotFound)  -> 404
  *  - la reponse JSON ne correspond pas au DTO (DecodeException)          -> 502 Bad Gateway
- *  - le service refuse le jeton (401 / 403)                            -> 502 Bad Gateway
+ *  - contrat ou voyage d'un autre client      (FeignException.Forbidden) -> 403 Forbidden
+ *  - le service refuse le jeton               (FeignException.Unauthorized) -> 502 Bad Gateway
  *  - service arrete ou absent d'Eureka        (autres FeignException)    -> 503 Service Unavailable
  */
 @Service
@@ -172,9 +173,13 @@ public class ClaimVerificationService {
         } catch (DecodeException e) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "Reponse illisible de " + service + " : " + e.getMessage());
-        } catch (FeignException.Unauthorized | FeignException.Forbidden e) {
+        } catch (FeignException.Forbidden e) {
+            // MS1 et MS2 ne montrent un contrat ou un voyage qu'a son proprietaire (ou au personnel)
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    resource + " : acces refuse par " + service + ", il appartient a un autre client");
+        } catch (FeignException.Unauthorized e) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                    service + " a refuse le jeton de l'utilisateur (" + e.status() + ")");
+                    service + " a refuse le jeton de l'utilisateur");
         } catch (FeignException e) {
             log.error("Appel a {} en echec (status {}) : {}", service, e.status(), e.getMessage());
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,

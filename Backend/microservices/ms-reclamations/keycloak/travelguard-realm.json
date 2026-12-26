@@ -89,9 +89,9 @@
   "users": [
     {
       "id": "00000000-0000-4000-8000-000000000001",
-      "username": "lina",
-      "email": "lina@travelguard.test",
-      "firstName": "Lina",
+      "username": "Jasser",
+      "email": "jasser@travelguard.test",
+      "firstName": "Jasser",
       "lastName": "Client",
       "enabled": true,
       "emailVerified": true,
@@ -99,7 +99,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "lina123",
+          "value": "Jasser123",
           "temporary": false
         }
       ],
