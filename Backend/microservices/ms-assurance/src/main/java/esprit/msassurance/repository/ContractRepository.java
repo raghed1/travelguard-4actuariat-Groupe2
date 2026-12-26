@@ -17,6 +17,8 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
 
     List<Contract> findByClientId(Long clientId);
 
+    List<Contract> findByOwnerSubject(String ownerSubject);
+
     List<Contract> findByTravelId(Long travelId);
     boolean existsByTravelId(Long travelId);
 }

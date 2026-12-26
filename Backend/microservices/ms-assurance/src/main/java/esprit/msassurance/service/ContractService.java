@@ -12,6 +12,8 @@ public interface ContractService {
 
     List<Contract> getAllContracts();
 
+    List<Contract> getContractsByOwner(String ownerSubject);
+
     Contract getContractById(Long id);
 
     Contract updateContract(Long id, Contract contract);

@@ -134,6 +134,13 @@ public class ContractServiceImpl implements ContractService {
         return contractRepository.findAll();
     }
 
+    // GET CONTRACTS OF THE CONNECTED CLIENT (ownerSubject = Keycloak "sub")
+    @Override
+    @Transactional(readOnly = true)
+    public List<Contract> getContractsByOwner(String ownerSubject) {
+        return contractRepository.findByOwnerSubject(ownerSubject);
+    }
+
     // GET CONTRACT BY ID
     @Override
     @Transactional(readOnly = true)

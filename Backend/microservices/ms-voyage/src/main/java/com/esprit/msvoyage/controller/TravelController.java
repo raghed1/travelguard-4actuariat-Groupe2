@@ -33,6 +33,14 @@ public class TravelController {
         return travelService.getAllTravels();
     }
 
+    // READ MINE : les voyages de l'utilisateur connecte
+    @GetMapping("/mine")
+    public List<Travel> getMyTravels(
+            @org.springframework.security.core.annotation.AuthenticationPrincipal
+            org.springframework.security.oauth2.jwt.Jwt jwt) {
+        return travelService.getTravelsByOwner(jwt.getSubject());
+    }
+
     // READ BY ID
     @GetMapping("/{id}")
     @org.springframework.security.access.prepost.PostAuthorize(

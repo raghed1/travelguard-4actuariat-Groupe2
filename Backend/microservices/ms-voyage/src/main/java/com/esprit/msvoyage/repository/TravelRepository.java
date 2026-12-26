@@ -11,5 +11,7 @@ public interface TravelRepository extends JpaRepository<Travel, Long> {
 
     List<Travel> findByClientId(Long clientId);
 
+    List<Travel> findByOwnerSubject(String ownerSubject);
+
     List<Travel> findByStatus(TravelStatus status);
 }

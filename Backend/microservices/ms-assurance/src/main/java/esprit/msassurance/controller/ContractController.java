@@ -34,6 +34,15 @@ public class ContractController {
         return ResponseEntity.ok(contractService.getAllContracts());
     }
 
+    // READ MINE : contracts of the connected client
+    @GetMapping("/mine")
+    public ResponseEntity<List<Contract>> getMyContracts(
+            @org.springframework.security.core.annotation.AuthenticationPrincipal
+            org.springframework.security.oauth2.jwt.Jwt jwt) {
+
+        return ResponseEntity.ok(contractService.getContractsByOwner(jwt.getSubject()));
+    }
+
     // READ BY ID
     @GetMapping("/{id}")
     @org.springframework.security.access.prepost.PostAuthorize(

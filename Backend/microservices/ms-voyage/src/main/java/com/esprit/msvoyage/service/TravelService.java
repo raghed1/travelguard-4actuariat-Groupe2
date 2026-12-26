@@ -127,6 +127,11 @@ public class TravelService {
                 ));
     }
 
+    // READ MINE (ownerSubject = "sub" du jeton Keycloak)
+    public List<Travel> getTravelsByOwner(String ownerSubject) {
+        return travelRepository.findByOwnerSubject(ownerSubject);
+    }
+
     // READ BY CLIENT
     public List<Travel> getTravelsByClient(Long clientId) {
         return travelRepository.findByClientId(clientId);
