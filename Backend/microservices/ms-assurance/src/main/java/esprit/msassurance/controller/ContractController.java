@@ -36,6 +36,8 @@ public class ContractController {
 
     // READ BY ID
     @GetMapping("/{id}")
+    @org.springframework.security.access.prepost.PostAuthorize(
+            "hasAnyRole('AGENT','GESTIONNAIRE','ADMIN') or returnObject.body.ownerSubject == authentication.name")
     public ResponseEntity<Contract> getContractById(
             @PathVariable Long id) {
 

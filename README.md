@@ -203,88 +203,30 @@ Les résultats de l'IA constituent une aide à la décision. Les décisions admi
 
 ---
 
-## Installation et lancement
+## Lancer le backend avec Docker Compose
 
-### Prérequis
+Depuis la racine du dépôt, utiliser Docker Compose v2 en mode conteneurs Linux.
+Python 3 sert uniquement à générer les mots de passe locaux au premier démarrage.
+Libérer les ports 8020, 8180, 8761, 8888 et 15672 avant de lancer la pile.
 
-Avant de commencer, assurez-vous de disposer des outils suivants :
-
-- Git
-- JDK compatible avec la version de Spring Boot utilisée.
-- Maven
-- Node.js et npm
-- Python
-- Docker et Docker Compose
-- Les systèmes de gestion de bases de données nécessaires.
-
-### 1. Cloner le repository
-
-```bash
-git clone <URL_DU_REPOSITORY>
-cd TravelGuard
+```sh
+python Backend/compose_env.py
+docker compose up -d --build --wait
 ```
 
-### 2. Lancer l'infrastructure
+Le fichier `.env` est local et ignoré par Git. Le script conserve les valeurs existantes.
+Conserver ce fichier avec les volumes, car les bases et Keycloak initialisent leurs comptes
+au premier démarrage. Les données des installations locales ne sont pas importées.
 
-```bash
-docker compose -f Infrastructure/docker-compose.yml up -d
-```
+- [Swagger via la passerelle](http://localhost:8020/swagger-ui/index.html)
+- [Eureka](http://localhost:8761)
+- [Keycloak](http://localhost:8180) — compte de gestion `admin`, mot de passe `KC_ADMIN_PASSWORD` dans `.env`. Le realm de démonstration TravelGuard est importé automatiquement.
+- [RabbitMQ](http://localhost:15672) — utilisateur `travelguard`, mot de passe `RABBIT_PASSWORD` dans `.env`.
+- [Santé du Config Server](http://localhost:8888/actuator/health)
 
-Cette commande permet de démarrer les composants d'infrastructure configurés dans Docker Compose.
-
-### 3. Lancer les microservices Spring Boot
-
-Dans chaque dossier de microservice :
-
-```bash
-mvn clean install
-mvn spring-boot:run
-```
-
-### 4. Lancer le microservice IA
-
-Dans le dossier `Backend/microservices/ms-ai/` :
-
-```bash
-python -m venv venv
-```
-
-Activation de l'environnement virtuel :
-
-**Windows :**
-```bash
-venv\Scripts\activate
-```
-
-**Linux / macOS :**
-```bash
-source venv/bin/activate
-```
-
-Installation des dépendances :
-
-```bash
-pip install -r requirements.txt
-```
-
-Lancement de l'application :
-
-```bash
-uvicorn main:app --reload
-```
-
-### 5. Lancer le frontend
-
-Dans le dossier `Frontend/travelguard-angular/` :
-
-```bash
-npm install
-ng serve
-```
-
-L'application sera accessible à l'adresse locale indiquée par Angular CLI.
-
-> **Remarque :** les commandes, ports, variables d'environnement et fichiers de configuration seront ajustés selon l'implémentation finale du projet.
+Pour arrêter les conteneurs en conservant les données, utiliser `docker compose down`.
+Pour redémarrer après une modification du code, relancer `docker compose up -d --build --wait`.
+Les fichiers de `Backend/config-repo` sont montés en lecture seule dans Config Server.
 
 ---
 

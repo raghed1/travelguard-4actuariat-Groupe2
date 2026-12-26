@@ -1,24 +1,11 @@
 
 import json
-import os
 import threading
 
 import pika
-from dotenv import load_dotenv
+from settings import RABBITMQ_HOST, RABBITMQ_PORT, RABBITMQ_USERNAME, RABBITMQ_PASSWORD, TRAVEL_QUEUE
 
 from travel_risk_scoring import calculate_travel_risk
-
-load_dotenv()
-
-RABBITMQ_HOST = os.getenv("RABBITMQ_HOST", "localhost")
-RABBITMQ_PORT = int(os.getenv("RABBITMQ_PORT", "5672"))
-RABBITMQ_USERNAME = os.getenv("RABBITMQ_USERNAME", "guest")
-RABBITMQ_PASSWORD = os.getenv("RABBITMQ_PASSWORD", "guest")
-
-TRAVEL_QUEUE = os.getenv(
-    "RABBITMQ_TRAVEL_QUEUE",
-    "travelguard.travel.created"
-)
 
 travel_consumer_thread = None
 travel_stop_event = threading.Event()

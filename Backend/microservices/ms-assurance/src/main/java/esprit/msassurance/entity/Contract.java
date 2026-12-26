@@ -28,6 +28,8 @@ public class Contract {
     @Column(nullable = false)
     private Long clientId;
 
+    private String ownerSubject;
+
     // ID du voyage géré par MS Voyage
     @Column(nullable = false, unique = true)
     private Long travelId;

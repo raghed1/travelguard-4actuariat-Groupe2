@@ -1,50 +1,22 @@
-import os
 from contextlib import asynccontextmanager
 
-from dotenv import load_dotenv
-from fastapi import FastAPI
+from settings import (APP_PORT, BIND_HOST, SERVICE_NAME, EUREKA_ENABLED, EUREKA_CONTEXT,
+                      EUREKA_SERVER, INSTANCE_HOST, INSTANCE_IP, GATEWAY_BASE_URL, CONFIG_SOURCE)
+from fastapi import FastAPI, Depends
+from claim_consumer import start_claim_consumer
+from security import authenticate
 
 from py_eureka_client.eureka_client import EurekaClient
 
 from consumer import start_consumer, stop_consumer
 from travel_consumer import start_travel_consumer, stop_travel_consumer
-load_dotenv()
-
-SERVICE_NAME = os.getenv("APP_NAME", "travelguard-ai")
-APP_PORT = int(os.getenv("APP_PORT", "8000"))
-
-EUREKA_ENABLED = os.getenv(
-    "EUREKA_ENABLED", "true"
-).lower() == "true"
-
-EUREKA_SERVER = os.getenv(
-    "EUREKA_SERVER", "http://localhost:8761"
-)
-
-EUREKA_CONTEXT = os.getenv(
-    "EUREKA_CONTEXT", "/eureka"
-)
-
-INSTANCE_HOST = os.getenv(
-    "EUREKA_INSTANCE_HOST", "localhost"
-)
-
-INSTANCE_IP = os.getenv(
-    "EUREKA_INSTANCE_IP", "127.0.0.1"
-)
-
-GATEWAY_BASE_URL = os.getenv(
-    "GATEWAY_BASE_URL",
-    "http://localhost:8020/api/ai"
-)
-
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
     client = None
 
     # Démarrage du Consumer RabbitMQ
+    stop_claims, claims_worker = start_claim_consumer()
     start_consumer()
     start_travel_consumer()
 
@@ -59,7 +31,7 @@ async def lifespan(app: FastAPI):
             instance_ip=INSTANCE_IP,
             instance_port=APP_PORT,
             home_page_url=f"http://{INSTANCE_HOST}:{APP_PORT}/",
-            status_page_url=f"http://{INSTANCE_HOST}:{APP_PORT}/config-check",
+            status_page_url=f"http://{INSTANCE_HOST}:{APP_PORT}/health",
             health_check_url=f"http://{INSTANCE_HOST}:{APP_PORT}/health",
         )
 
@@ -73,6 +45,8 @@ async def lifespan(app: FastAPI):
     finally:
 
         # Arrêt du Consumer RabbitMQ
+        stop_claims.set()
+        claims_worker.join(timeout=3)
         stop_consumer()
         stop_travel_consumer()
 
@@ -119,12 +93,17 @@ async def health():
     }
 
 
-@app.get("/config-check", tags=["configuration"])
+@app.get("/config-check", dependencies=[Depends(authenticate)], tags=["configuration"])
 async def config_check():
 
     return {
         "service": SERVICE_NAME,
         "status": "UP",
         "port": APP_PORT,
+        "configSource": CONFIG_SOURCE,
         "eurekaEnabled": EUREKA_ENABLED,
     }
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host=BIND_HOST, port=APP_PORT)

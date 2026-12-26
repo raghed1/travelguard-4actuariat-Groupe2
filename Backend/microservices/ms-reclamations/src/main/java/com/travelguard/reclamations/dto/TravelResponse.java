@@ -7,11 +7,11 @@ import java.time.LocalDate;
  * Les cles doivent etre exactement celles du JSON renvoye par MS2 (les champs en plus sont ignores).
  *
  * Exemple attendu :
- * { "id": 3, "clientId": "9f1c...", "departureDate": "2026-12-01",
+ * { "id": 3, "ownerSubject": "9f1c...", "departureDate": "2026-12-01",
  *   "returnDate": "2026-12-15", "status": "CONFIRMED" }
  */
 public record TravelResponse(Long id,
-                             String clientId,
+                             String ownerSubject,
                              LocalDate departureDate,
                              LocalDate returnDate,
                              String status) {

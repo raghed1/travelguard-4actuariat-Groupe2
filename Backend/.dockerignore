@@ -1,0 +1,8 @@
+**/target
+**/.idea
+**/.env*
+**/.venv
+**/__pycache__
+**/src/test
+**/*.log
+**/keycloak

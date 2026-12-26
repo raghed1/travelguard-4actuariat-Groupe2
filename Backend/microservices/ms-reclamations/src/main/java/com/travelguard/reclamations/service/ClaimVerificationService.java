@@ -127,7 +127,7 @@ public class ClaimVerificationService {
     }
 
     private void checkTravel(Claim claim, TravelResponse travel, LocalDate incidentDate) {
-        if (!Objects.equals(travel.clientId(), claim.getClientId())) {
+        if (!Objects.equals(travel.ownerSubject(), claim.getClientId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Le voyage " + claim.getTravelId() + " n'appartient pas au client " + claim.getClientId());
         }

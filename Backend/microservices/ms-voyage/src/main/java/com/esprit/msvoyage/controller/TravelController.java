@@ -19,7 +19,11 @@ public class TravelController {
 
     // CREATE
     @PostMapping
-    public Travel createTravel(@RequestBody Travel travel) {
+    public Travel createTravel(@RequestBody Travel travel,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal
+            org.springframework.security.oauth2.jwt.Jwt jwt) {
+        travel.setId(null);
+        travel.setOwnerSubject(jwt.getSubject());
         return travelService.createTravel(travel);
     }
 
@@ -31,6 +35,8 @@ public class TravelController {
 
     // READ BY ID
     @GetMapping("/{id}")
+    @org.springframework.security.access.prepost.PostAuthorize(
+            "hasAnyRole('AGENT','GESTIONNAIRE','ADMIN') or returnObject.ownerSubject == authentication.name")
     public Travel getTravelById(@PathVariable Long id) {
         return travelService.getTravelById(id);
     }

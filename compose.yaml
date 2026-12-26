@@ -1,0 +1,247 @@
+name: travelguard
+
+x-health: &health
+  interval: 10s
+  timeout: 5s
+  retries: 18
+  start_period: 25s
+
+x-config: &config
+  CONFIG_SERVER_PASSWORD: ${CONFIG_SERVER_PASSWORD:?Run python Backend/compose_env.py first}
+  EUREKA_URL: http://eureka:8761/eureka/
+
+x-client: &client
+  <<: *config
+  CONFIG_SERVER_URL: http://config-server:8888
+  KEYCLOAK_ISSUER: http://localhost:8180/realms/travelguard
+
+x-java: &java
+  <<: *client
+  EUREKA_INSTANCE_PREFERIPADDRESS: "true"
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: &jwks http://keycloak:8080/realms/travelguard/protocol/openid-connect/certs
+
+x-business: &business
+  <<: *java
+  SPRING_RABBITMQ_HOST: rabbitmq
+  SPRING_RABBITMQ_USERNAME: travelguard
+  SPRING_RABBITMQ_PASSWORD: ${RABBIT_PASSWORD:?Missing RABBIT_PASSWORD}
+
+x-ready: &ready
+  config-server: {condition: service_healthy}
+  keycloak: {condition: service_healthy}
+  rabbitmq: {condition: service_healthy}
+
+x-mysql: &mysql
+  image: mysql:8.4
+  restart: unless-stopped
+  healthcheck:
+    <<: *health
+    test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u $$MYSQL_USER $$MYSQL_DATABASE -e 'SELECT 1'"]
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: voyage_db
+      POSTGRES_USER: voyage
+      POSTGRES_PASSWORD: ${VOYAGE_PASSWORD:?Missing VOYAGE_PASSWORD}
+    volumes: [voyage-data:/var/lib/postgresql/data]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "voyage", "-d", "voyage_db"]
+
+  assurance-db:
+    <<: *mysql
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: travelguard_assurance
+      MYSQL_USER: assurance
+      MYSQL_PASSWORD: ${ASSURANCE_PASSWORD:?Missing ASSURANCE_PASSWORD}
+    volumes: [assurance-data:/var/lib/mysql]
+
+  indemnisation-db:
+    <<: *mysql
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: travelguard_indemnisation
+      MYSQL_USER: indemnisation
+      MYSQL_PASSWORD: ${INDEMNISATION_PASSWORD:?Missing INDEMNISATION_PASSWORD}
+    volumes: [indemnisation-data:/var/lib/mysql]
+
+  mongodb:
+    image: mongo:8.0
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: mongo_admin
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ADMIN_PASSWORD:?Missing MONGO_ADMIN_PASSWORD}
+      CLAIMS_PASSWORD: ${CLAIMS_PASSWORD:?Missing CLAIMS_PASSWORD}
+    volumes:
+      - claims-data:/data/db
+      - ./Backend/mongo-init.js:/docker-entrypoint-initdb.d/claims.js:ro
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'quit(db.adminCommand({ping:1}).ok ? 0 : 1)'"]
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    hostname: rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: travelguard
+      RABBITMQ_DEFAULT_PASS: ${RABBIT_PASSWORD}
+    ports: ["127.0.0.1:15672:15672"]
+    volumes: [rabbit-data:/var/lib/rabbitmq]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4.7
+    command: ["start-dev", "--import-realm", "--hostname=http://localhost:8180"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:?Missing KC_ADMIN_PASSWORD}
+      KC_HEALTH_ENABLED: "true"
+    ports: ["127.0.0.1:8180:8080"]
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+      - ./Backend/microservices/ms-reclamations/keycloak/travelguard-realm.json:/opt/keycloak/data/import/travelguard-realm.json:ro
+    healthcheck:
+      <<: *health
+      test:
+        - CMD
+        - bash
+        - -ec
+        - |
+          exec 3<>/dev/tcp/127.0.0.1/9000
+          printf 'GET /health/ready HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3
+          read -r status <&3
+          [[ "$$status" == *" 200 "* ]]
+
+  eureka:
+    build: {context: ./Backend, args: {MODULE: eureka-server}}
+    restart: unless-stopped
+    environment:
+      EUREKA_INSTANCE_HOSTNAME: eureka
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
+    ports: ["127.0.0.1:8761:8761"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "http://localhost:8761/"]
+
+  config-server:
+    build: {context: ./Backend, args: {MODULE: config-server}}
+    restart: unless-stopped
+    depends_on:
+      eureka: {condition: service_healthy}
+    environment:
+      <<: *config
+      SERVER_ADDRESS: 0.0.0.0
+      EUREKA_INSTANCE_HOSTNAME: config-server
+      CONFIG_REPO_URI: file:/config-repo/
+    volumes: ["./Backend/config-repo:/config-repo:ro"]
+    ports: ["127.0.0.1:8888:8888"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "http://localhost:8888/actuator/health"]
+
+  voyage:
+    build: {context: ./Backend, args: {MODULE: microservices/ms-voyage}}
+    restart: unless-stopped
+    depends_on:
+      <<: *ready
+      postgres: {condition: service_healthy}
+    environment:
+      <<: *business
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/voyage_db
+      SPRING_DATASOURCE_USERNAME: voyage
+      DB_PASSWORD: ${VOYAGE_PASSWORD}
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "http://localhost:8100/actuator/health"]
+
+  assurance:
+    build: {context: ./Backend, args: {MODULE: microservices/ms-assurance}}
+    restart: unless-stopped
+    depends_on:
+      <<: *ready
+      assurance-db: {condition: service_healthy}
+    environment:
+      <<: *business
+      SPRING_DATASOURCE_URL: jdbc:mysql://assurance-db:3306/travelguard_assurance?allowPublicKeyRetrieval=true&sslMode=PREFERRED
+      SPRING_DATASOURCE_USERNAME: assurance
+      DB_PASSWORD: ${ASSURANCE_PASSWORD}
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
+
+  indemnisation:
+    build: {context: ./Backend, args: {MODULE: microservices/ms-indemnisation}}
+    restart: unless-stopped
+    depends_on:
+      <<: *ready
+      indemnisation-db: {condition: service_healthy}
+    environment:
+      <<: *business
+      SPRING_DATASOURCE_URL: jdbc:mysql://indemnisation-db:3306/travelguard_indemnisation?allowPublicKeyRetrieval=true&sslMode=PREFERRED
+      SPRING_DATASOURCE_USERNAME: indemnisation
+      DB_PASSWORD: ${INDEMNISATION_PASSWORD}
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "http://localhost:8086/actuator/health"]
+
+  reclamation:
+    build: {context: ./Backend, args: {MODULE: microservices/ms-reclamations}}
+    restart: unless-stopped
+    depends_on:
+      <<: *ready
+      mongodb: {condition: service_healthy}
+    environment:
+      <<: *business
+      SPRING_MONGODB_URI: mongodb://claims:${CLAIMS_PASSWORD}@mongodb:27017/reclamation_db
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "http://localhost:8084/actuator/health"]
+
+  api-gateway:
+    build: {context: ./Backend, args: {MODULE: api-gateway}}
+    restart: unless-stopped
+    depends_on:
+      <<: *ready
+      voyage: {condition: service_healthy}
+      assurance: {condition: service_healthy}
+      indemnisation: {condition: service_healthy}
+      reclamation: {condition: service_healthy}
+      ai: {condition: service_healthy}
+    environment:
+      <<: *java
+    ports: ["127.0.0.1:8020:8020"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "http://localhost:8020/actuator/health"]
+
+  ai:
+    build: ./Backend/microservices/ms-ai
+    restart: unless-stopped
+    depends_on: *ready
+    environment:
+      <<: *client
+      KEYCLOAK_JWKS_URL: *jwks
+      EUREKA_INSTANCE_HOST: ai
+      EUREKA_INSTANCE_IP: auto
+      BIND_HOST: 0.0.0.0
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USERNAME: travelguard
+      RABBITMQ_PASSWORD: ${RABBIT_PASSWORD}
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+
+volumes:
+  voyage-data:
+  assurance-data:
+  indemnisation-data:
+  claims-data:
+  rabbit-data:
+  keycloak-data:

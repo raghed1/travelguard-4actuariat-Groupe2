@@ -108,6 +108,7 @@ public class ContractServiceImpl implements ContractService {
 
         // CLIENT ID IS RECOVERED FROM MS VOYAGE
         contract.setClientId(travel.clientId());
+        contract.setOwnerSubject(travel.ownerSubject());
 
         contract.setTravelId(travel.id());
 
@@ -213,6 +214,7 @@ public class ContractServiceImpl implements ContractService {
         // UPDATE CONTRACT WITH DATA FROM MS VOYAGE
         // CLIENT ID CANNOT BE CHANGED MANUALLY
         existing.setClientId(travel.clientId());
+        existing.setOwnerSubject(travel.ownerSubject());
 
         existing.setTravelId(travel.id());
 

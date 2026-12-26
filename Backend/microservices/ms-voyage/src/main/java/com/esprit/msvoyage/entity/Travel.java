@@ -20,6 +20,10 @@ public class Travel {
     // ID du client provenant du microservice client
     private Long clientId;
 
+    @Column(updatable = false)
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    private String ownerSubject;
+
     // Relation avec Destination
     @ManyToOne
     @JoinColumn(name = "destination_id", nullable = false)
