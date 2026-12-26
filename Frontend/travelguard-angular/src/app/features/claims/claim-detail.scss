@@ -1,0 +1,53 @@
+.documents {
+  display: grid;
+  gap: 14px;
+
+  li {
+    display: flex;
+    gap: 12px;
+  }
+
+  app-icon {
+    margin-top: 2px;
+    color: var(--teal);
+  }
+
+  div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .muted {
+    display: block;
+  }
+}
+
+.amount {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.events {
+  display: grid;
+  gap: 14px;
+
+  li + li {
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+
+  strong,
+  .muted {
+    display: block;
+  }
+
+  strong {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  p {
+    overflow-wrap: anywhere;
+  }
+}

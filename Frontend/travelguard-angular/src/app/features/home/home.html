@@ -1,0 +1,76 @@
+<header>
+  <div class="wrap bar">
+    <app-logo />
+    @if (auth.user()) {
+      <a class="btn" routerLink="/tableau-de-bord">Mon espace</a>
+    } @else if (!auth.unavailable()) {
+      <button class="btn" type="button" (click)="auth.login()">Se connecter</button>
+    }
+  </div>
+</header>
+
+<main>
+  <section class="wrap hero">
+    <div class="pitch">
+      <h1>Partez l’esprit tranquille</h1>
+      <p>
+        Frais médicaux, annulation et bagages couverts. Déclarez un sinistre en ligne et suivez
+        votre remboursement étape par étape.
+      </p>
+
+      @if (auth.unavailable()) {
+        <div class="notice error" role="alert">
+          <app-icon name="alert" />
+          <span>
+            La connexion est momentanément indisponible : le serveur Keycloak ne répond pas.
+          </span>
+        </div>
+        <button class="btn quiet" type="button" (click)="retry()">Réessayer</button>
+      } @else {
+        <div class="row">
+          @if (auth.user()) {
+            <a class="btn primary" routerLink="/tableau-de-bord">Ouvrir mon espace</a>
+          } @else {
+            <button class="btn primary" type="button" (click)="auth.login()">
+              Accéder à mon espace
+            </button>
+          }
+          <a
+            class="btn"
+            href="#garanties"
+            (click)="$event.preventDefault(); covers.scrollIntoView()"
+          >
+            Voir les garanties
+          </a>
+        </div>
+      }
+    </div>
+
+    <div class="trip">
+      <h2>De la réservation au remboursement</h2>
+      <app-route-line [stops]="steps" [vertical]="true" />
+    </div>
+  </section>
+
+  <section class="covers" id="garanties" #covers>
+    <div class="wrap">
+      <h2>Ce que votre contrat peut couvrir</h2>
+      <ul>
+        @for (cover of coverList; track cover.name) {
+          <li>
+            <app-icon [name]="cover.icon" [size]="32" />
+            <h3>{{ cover.name }}</h3>
+            <p>{{ cover.text }}</p>
+          </li>
+        }
+      </ul>
+      <p class="muted">
+        Les garanties, plafonds et franchises de votre dossier sont indiqués dans votre contrat.
+      </p>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  TravelGuard, plateforme d’assurance voyage. Projet étudiant, Groupe 2, ESPRIT.
+</footer>

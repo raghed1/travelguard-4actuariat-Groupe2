@@ -1,0 +1,219 @@
+<div class="stack">
+  <app-load-state [queries]="[claim, documents, history]" />
+
+  @if (isReady() && claim.data(); as c) {
+    <div class="page-head">
+      <div>
+        <h1>{{ types[c.claimType] }}</h1>
+        <p>Réclamation n° {{ c.id }}</p>
+      </div>
+      <app-badge [label]="status[c.status]" />
+    </div>
+
+    <section class="panel" aria-label="Avancement">
+      <app-route-line [stops]="stops()" />
+    </section>
+
+    @if (c.status === 'REJECTED' && refusal(); as reason) {
+      <div class="notice error">
+        <app-icon name="alert" />
+        <div>
+          <strong>Motif du refus</strong>
+          <p>{{ reason }}</p>
+        </div>
+      </div>
+    }
+
+    <div class="columns">
+      <div class="stack">
+        <section class="panel stack">
+          <div class="row spread">
+            <h2>Déclaration</h2>
+            @if (canEdit()) {
+              <div class="row">
+                <button class="btn quiet compact" type="button" (click)="edit(c)">Modifier</button>
+                <button class="btn danger compact" type="button" (click)="remove()">
+                  Supprimer
+                </button>
+              </div>
+            }
+          </div>
+          <dl class="facts">
+            <div>
+              <dt>Montant demandé</dt>
+              <dd class="num">{{ c.requestedAmount | tnd }}</dd>
+            </div>
+            <div>
+              <dt>Date du sinistre</dt>
+              <dd>{{ c.incidentDate | date: 'd MMMM y' }}</dd>
+            </div>
+            <div>
+              <dt>Contrat</dt>
+              <dd><a [routerLink]="['/contrats', c.contractId]">Voir le contrat</a></dd>
+            </div>
+            @if (auth.isStaff()) {
+              <div>
+                <dt>Client</dt>
+                <dd class="num" [title]="c.clientId">{{ c.clientId | clientRef }}</dd>
+              </div>
+            }
+          </dl>
+          @if (c.description) {
+            <p class="story">{{ c.description }}</p>
+          }
+        </section>
+
+        <section class="panel stack">
+          <h2>Justificatifs</h2>
+          @if (documents.data().length > 0) {
+            <ul class="documents">
+              @for (document of documents.data(); track document.id) {
+                <li>
+                  <app-icon name="file" />
+                  <div>
+                    @if (isWebLink(document.documentUrl)) {
+                      <a [href]="document.documentUrl" target="_blank" rel="noopener noreferrer">
+                        {{ document.documentName }}
+                        <span class="visually-hidden">(nouvel onglet)</span>
+                      </a>
+                    } @else {
+                      <strong>{{ document.documentName }}</strong>
+                    }
+                    <span class="muted small">
+                      {{ documentTypes[document.documentType] }}, ajouté le
+                      {{ document.uploadDate | date: 'd MMM y' }}
+                    </span>
+                  </div>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="muted">Aucun justificatif pour le moment.</p>
+          }
+          @if (canAddDocument()) {
+            <app-document-form (added)="addDocument($event)" />
+          }
+        </section>
+      </div>
+
+      <div class="stack">
+        @if (auth.isStaff()) {
+          <section class="panel stack-tight">
+            <h2>Risque estimé</h2>
+            @if (c.riskLevel) {
+              <div class="row">
+                <app-badge [label]="risk[c.riskLevel]" />
+                <span class="muted num">score {{ c.riskScore | percent }}</span>
+              </div>
+              <p class="muted small">Estimation automatique. Elle ne remplace pas votre analyse.</p>
+            } @else {
+              <p class="muted">Le score n’est pas encore arrivé.</p>
+              <div>
+                <button class="btn quiet compact" type="button" (click)="refresh()">
+                  Actualiser
+                </button>
+              </div>
+            }
+          </section>
+        }
+
+        @if (canDecide()) {
+          <section class="panel stack-tight">
+            <h2>Décision</h2>
+            <div class="field">
+              <label for="comment">Commentaire</label>
+              <textarea
+                id="comment"
+                rows="3"
+                [value]="comment()"
+                (input)="comment.set($any($event.target).value); commentMissing.set(false)"
+                aria-describedby="comment-hint comment-error"
+              ></textarea>
+              <span class="hint" id="comment-hint"
+                >Visible par le client. Obligatoire en cas de refus.</span
+              >
+              <span id="comment-error">
+                @if (commentMissing()) {
+                  <span class="invalid">Écrivez le motif du refus.</span>
+                }
+              </span>
+            </div>
+            @if (c.status === 'SUBMITTED') {
+              <button class="btn quiet" type="button" [disabled]="action.busy()" (click)="review()">
+                Commencer l’examen
+              </button>
+            }
+            <button
+              class="btn primary"
+              type="button"
+              [disabled]="action.busy()"
+              (click)="approve(c)"
+            >
+              Approuver
+            </button>
+            <button class="btn danger" type="button" [disabled]="action.busy()" (click)="reject()">
+              Refuser
+            </button>
+          </section>
+        }
+
+        @if (compensation.error(); as message) {
+          @if (c.status === 'APPROVED') {
+            <section class="panel stack-tight">
+              <h2>Indemnisation</h2>
+              <p class="muted">{{ message }}</p>
+              <div>
+                <button class="btn quiet compact" type="button" (click)="compensation.reload()">
+                  Réessayer
+                </button>
+              </div>
+            </section>
+          }
+        } @else if (compensation.data(); as payout) {
+          <section class="panel stack-tight">
+            <h2>Indemnisation</h2>
+            <p class="amount num">{{ payout.approvedAmount | tnd }}</p>
+            @if (payout.paymentReference) {
+              <p class="muted small">
+                Versée le {{ payout.paidAt | date: 'd MMM y' }}, référence
+                {{ payout.paymentReference }}
+              </p>
+            }
+            <a routerLink="/indemnisations">
+              {{ auth.isStaff() ? 'Ouvrir les indemnisations' : 'Voir mes indemnisations' }}
+            </a>
+          </section>
+        }
+
+        <section class="panel stack-tight">
+          <h2>Historique</h2>
+          <ol class="events">
+            @for (event of events(); track event.id) {
+              <li>
+                <strong>{{ event.title }}</strong>
+                @if (event.previousStatus && event.comment && event.comment !== event.title) {
+                  <p>{{ event.comment }}</p>
+                }
+                <span class="muted small">{{ event.changeDate | date: "d MMM y 'à' HH:mm" }}</span>
+              </li>
+            }
+          </ol>
+        </section>
+      </div>
+    </div>
+
+    @if (editing(); as contract) {
+      <app-dialog title="Modifier la réclamation" (closed)="editing.set(null)">
+        <div class="stack">
+          <app-claim-fields [form]="form" [contract]="contract" />
+          <div class="form-actions">
+            <button class="btn quiet" type="button" (click)="editing.set(null)">Annuler</button>
+            <button class="btn primary" type="button" [disabled]="action.busy()" (click)="save()">
+              Enregistrer
+            </button>
+          </div>
+        </div>
+      </app-dialog>
+    }
+  }
+</div>

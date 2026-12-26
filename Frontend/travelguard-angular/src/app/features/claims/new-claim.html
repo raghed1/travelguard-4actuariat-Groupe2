@@ -1,0 +1,125 @@
+<div class="stack">
+  <div class="page-head">
+    <h1>Déclarer un sinistre</h1>
+  </div>
+
+  <app-load-state [queries]="[contracts]" />
+
+  @if (isReady()) {
+    @if (usable().length === 0) {
+      <app-empty title="Aucun contrat actif">
+        Une déclaration se rattache à un contrat actif. Consultez l’état de vos contrats, ou
+        enregistrez un voyage pour en obtenir un.
+        <a action class="btn" routerLink="/contrats">Voir mes contrats</a>
+      </app-empty>
+    } @else {
+      <app-route-line [stops]="stops()" />
+
+      <section class="panel stack">
+        <h2 #heading tabindex="-1">{{ stepNames[step()] }}</h2>
+
+        @switch (step()) {
+          @case (0) {
+            <div class="field">
+              <label for="contract">Voyage concerné</label>
+              <select id="contract" #choice (change)="chooseContract(choice.value)">
+                <option value="" disabled [selected]="!contract()">Choisir un voyage</option>
+                @for (item of usable(); track item.id) {
+                  <option [value]="item.id" [selected]="item.id === contract()?.id">
+                    {{ item.destination }}, {{ item.startDate | date: 'd MMM' }} au
+                    {{ item.endDate | date: 'd MMM y' }} ({{ item.contractNumber }})
+                  </option>
+                }
+              </select>
+            </div>
+            @if (contract(); as current) {
+              <app-claim-fields [form]="form" [contract]="current" />
+            }
+            <div class="form-actions">
+              <a class="btn quiet" routerLink="/reclamations">Annuler</a>
+              <button class="btn primary" type="button" [disabled]="!contract()" (click)="next()">
+                Continuer
+              </button>
+            </div>
+          }
+
+          @case (1) {
+            <p class="muted">
+              Facture, certificat médical, photo ou déclaration de police. Vous pourrez aussi en
+              ajouter après l’envoi, tant que la décision n’est pas prise.
+            </p>
+            @if (documents().length > 0) {
+              <ul class="dossiers">
+                @for (document of documents(); track $index) {
+                  <li class="dossier">
+                    <div>
+                      <h3>{{ document.documentName }}</h3>
+                      <p class="muted">{{ documentTypes[document.documentType] }}</p>
+                    </div>
+                    <button
+                      class="icon-btn"
+                      type="button"
+                      [attr.aria-label]="'Retirer ' + document.documentName"
+                      (click)="removeDocument($index)"
+                    >
+                      <app-icon name="trash" />
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+            <app-document-form (added)="addDocument($event)" />
+            <div class="form-actions">
+              <button class="btn quiet" type="button" (click)="goTo(0)">Retour</button>
+              <button class="btn primary" type="button" (click)="next()">Continuer</button>
+            </div>
+          }
+
+          @case (2) {
+            @let claim = value();
+            <dl class="facts">
+              <div>
+                <dt>Voyage</dt>
+                <dd>{{ contract()?.destination }}</dd>
+              </div>
+              <div>
+                <dt>Sinistre</dt>
+                <dd>{{ types[claim.claimType] }}</dd>
+              </div>
+              <div>
+                <dt>Date</dt>
+                <dd>{{ claim.incidentDate | date: 'd MMMM y' }}</dd>
+              </div>
+              <div>
+                <dt>Montant demandé</dt>
+                <dd class="num">{{ claim.requestedAmount | tnd }}</dd>
+              </div>
+            </dl>
+            @if (claim.description) {
+              <div>
+                <h3>Description</h3>
+                <p class="story">{{ claim.description }}</p>
+              </div>
+            }
+            <div>
+              <h3>Justificatifs</h3>
+              @for (document of documents(); track $index) {
+                <p>{{ document.documentName }} ({{ documentTypes[document.documentType] }})</p>
+              } @empty {
+                <p class="muted">Aucun pour le moment.</p>
+              }
+            </div>
+            <div class="form-actions">
+              <button class="btn quiet" type="button" [disabled]="action.busy()" (click)="goTo(1)">
+                Retour
+              </button>
+              <button class="btn primary" type="button" [disabled]="action.busy()" (click)="send()">
+                {{ action.busy() ? 'Envoi en cours…' : 'Envoyer la réclamation' }}
+              </button>
+            </div>
+          }
+        }
+      </section>
+    }
+  }
+</div>

@@ -1,0 +1,43 @@
+<a class="skip" href="#contenu" (click)="$event.preventDefault(); main.focus()">Aller au contenu</a>
+
+<header class="side" [class.open]="menuOpen()">
+  <div class="top">
+    <a routerLink="/tableau-de-bord" class="brand"><app-logo /></a>
+    <button
+      class="toggle"
+      type="button"
+      [attr.aria-expanded]="menuOpen()"
+      aria-controls="navigation"
+      [attr.aria-label]="menuOpen() ? 'Fermer le menu' : 'Ouvrir le menu'"
+      (click)="menuOpen.set(!menuOpen())"
+    >
+      <app-icon [name]="menuOpen() ? 'close' : 'menu'" [size]="24" />
+    </button>
+  </div>
+
+  <div class="drawer" id="navigation">
+    <nav aria-label="Navigation principale">
+      @for (item of nav(); track item.path) {
+        <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <app-icon [name]="item.icon" />{{ item.label }}
+        </a>
+      }
+    </nav>
+
+    @if (auth.user(); as user) {
+      <div class="account">
+        <div>
+          <strong>{{ user.name }}</strong>
+          <span>{{ roleName() }}</span>
+        </div>
+        <button type="button" (click)="auth.logout()">
+          <app-icon name="logout" />Se déconnecter
+        </button>
+      </div>
+    }
+  </div>
+</header>
+
+<main #main id="contenu" tabindex="-1">
+  <router-outlet />
+</main>
