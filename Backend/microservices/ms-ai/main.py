@@ -4,7 +4,8 @@ from settings import (APP_PORT, BIND_HOST, SERVICE_NAME, EUREKA_ENABLED, EUREKA_
                       EUREKA_SERVER, INSTANCE_HOST, INSTANCE_IP, GATEWAY_BASE_URL, CONFIG_SOURCE)
 from fastapi import FastAPI, Depends
 from claim_consumer import start_claim_consumer
-from security import authenticate
+from security import authenticate, staff
+import assessments
 
 from py_eureka_client.eureka_client import EurekaClient
 
@@ -13,6 +14,7 @@ from travel_consumer import start_travel_consumer, stop_travel_consumer
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
+    assessments.initialize()
     client = None
 
     # Démarrage du Consumer RabbitMQ
@@ -58,7 +60,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="TravelGuard AI",
     version="0.1.0",
-    description="Configuration and health endpoints for the TravelGuard AI service.",
+    description="Rule-based risk assessments and health endpoints.",
     servers=[
         {
             "url": GATEWAY_BASE_URL,
@@ -71,6 +73,11 @@ app = FastAPI(
     ],
     lifespan=lifespan,
 )
+
+
+@app.get("/assessments", dependencies=[Depends(staff)], tags=["risk"])
+def list_assessments():
+    return assessments.recent()
 
 
 @app.get("/", tags=["service"])

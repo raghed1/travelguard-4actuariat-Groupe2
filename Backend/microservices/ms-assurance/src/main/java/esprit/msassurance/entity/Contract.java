@@ -24,8 +24,7 @@ public class Contract {
     @Column(nullable = false, unique = true)
     private String contractNumber;
 
-    // ID du client géré par un autre microservice
-    @Column(nullable = false)
+    // Legacy identifier only. Keycloak ownerSubject identifies the client.
     private Long clientId;
 
     private String ownerSubject;

@@ -20,9 +20,6 @@ export class VoyageService {
 
   createTravel(destinationId: number, departureDate: string, returnDate: string) {
     return this.http.post<Travel>(this.travels, {
-      // MS1 refuse encore un contrat si le voyage n'a pas de clientId numérique.
-      // Le vrai propriétaire est ownerSubject, que MS2 lit dans le jeton.
-      clientId: 0,
       destination: { id: destinationId },
       departureDate,
       returnDate,

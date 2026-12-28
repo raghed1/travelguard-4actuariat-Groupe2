@@ -109,7 +109,7 @@ def calculate_travel_risk(travel: dict) -> dict:
 
     return {
         "travelId": travel["travelId"],
-        "clientId": travel["clientId"],
+        "clientId": travel.get("clientId"),
         "destinationId": travel["destinationId"],
         "country": country,
         "city": city,

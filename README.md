@@ -203,25 +203,39 @@ Les résultats de l'IA constituent une aide à la décision. Les décisions admi
 
 ---
 
-## Lancer le backend avec Docker Compose
+## Lancer TravelGuard avec Docker Compose
+
+Pour une base Assurance existante où `contracts.client_id` est obligatoire, exécuter une fois
+`ALTER TABLE contracts MODIFY COLUMN client_id BIGINT NULL;` dans `travelguard_assurance`.
+Le propriétaire du voyage et du contrat est identifié par le champ Keycloak `sub`.
+
+Le tableau de bord [Intelligence artificielle](http://localhost:4200/intelligence-artificielle)
+est réservé aux agents, gestionnaires et administrateurs. Les consommateurs RabbitMQ
+conservent le dernier résultat par dossier dans le volume `ai-data` (SQLite, une instance).
+Les événements antérieurs au déploiement ne sont pas rejoués automatiquement.
 
 Depuis la racine du dépôt, utiliser Docker Compose v2 en mode conteneurs Linux.
 Python 3 sert uniquement à générer les mots de passe locaux au premier démarrage.
-Libérer les ports 8020, 8180, 8761, 8888 et 15672 avant de lancer la pile.
+Libérer les ports 4200, 8020, 8180, 8761, 8888 et 15673 avant de lancer la pile.
 
 ```sh
 python Backend/compose_env.py
+docker compose config --quiet
 docker compose up -d --build --wait
+docker compose ps
+python Backend/smoke_compose.py
+python Backend/smoke_roles.py
 ```
 
 Le fichier `.env` est local et ignoré par Git. Le script conserve les valeurs existantes.
 Conserver ce fichier avec les volumes, car les bases et Keycloak initialisent leurs comptes
 au premier démarrage. Les données des installations locales ne sont pas importées.
 
+- [Application Angular](http://localhost:4200) — Nginx transmet les chemins `/api` et `/actuator` à la passerelle. Pour développer avec `ng serve`, lancer uniquement `docker compose up -d --build --wait api-gateway`.
 - [Swagger via la passerelle](http://localhost:8020/swagger-ui/index.html)
 - [Eureka](http://localhost:8761)
 - [Keycloak](http://localhost:8180) — compte de gestion `admin`, mot de passe `KC_ADMIN_PASSWORD` dans `.env`. Le realm de démonstration TravelGuard est importé automatiquement.
-- [RabbitMQ](http://localhost:15672) — utilisateur `travelguard`, mot de passe `RABBIT_PASSWORD` dans `.env`.
+- [RabbitMQ](http://localhost:15673) — port configurable via `RABBIT_MANAGEMENT_PORT`, utilisateur `travelguard`, mot de passe `RABBIT_PASSWORD` dans `.env`.
 - [Santé du Config Server](http://localhost:8888/actuator/health)
 
 Pour arrêter les conteneurs en conservant les données, utiliser `docker compose down`.

@@ -6,6 +6,7 @@ import pika
 from settings import RABBITMQ_HOST, RABBITMQ_PORT, RABBITMQ_USERNAME, RABBITMQ_PASSWORD, TRAVEL_QUEUE
 
 from travel_risk_scoring import calculate_travel_risk
+import assessments
 
 travel_consumer_thread = None
 travel_stop_event = threading.Event()
@@ -19,6 +20,7 @@ def process_travel(message):
     print(json.dumps(message, indent=4, ensure_ascii=False))
 
     result = calculate_travel_risk(message)
+    assessments.save("travel", result)
 
     print("\n========== TRAVEL RISK SCORE ==========")
     print(f"Travel ID    : {result['travelId']}")

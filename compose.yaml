@@ -39,6 +39,16 @@ x-mysql: &mysql
     test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u $$MYSQL_USER $$MYSQL_DATABASE -e 'SELECT 1'"]
 
 services:
+  frontend:
+    build: ./Frontend/travelguard-angular
+    restart: unless-stopped
+    depends_on:
+      api-gateway: {condition: service_healthy}
+    ports: ["127.0.0.1:4200:80"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/index.html"]
+
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped
@@ -90,7 +100,7 @@ services:
     environment:
       RABBITMQ_DEFAULT_USER: travelguard
       RABBITMQ_DEFAULT_PASS: ${RABBIT_PASSWORD}
-    ports: ["127.0.0.1:15672:15672"]
+    ports: ["127.0.0.1:${RABBIT_MANAGEMENT_PORT:-15673}:15672"]
     volumes: [rabbit-data:/var/lib/rabbitmq]
     healthcheck:
       <<: *health
@@ -223,11 +233,13 @@ services:
 
   ai:
     build: ./Backend/microservices/ms-ai
+    volumes: [ai-data:/data]
     restart: unless-stopped
     depends_on: *ready
     environment:
       <<: *client
       KEYCLOAK_JWKS_URL: *jwks
+      ASSESSMENTS_DB: /data/assessments.sqlite3
       EUREKA_INSTANCE_HOST: ai
       EUREKA_INSTANCE_IP: auto
       BIND_HOST: 0.0.0.0
@@ -239,6 +251,7 @@ services:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3)"]
 
 volumes:
+  ai-data:
   voyage-data:
   assurance-data:
   indemnisation-data:

@@ -142,7 +142,6 @@ public class TravelService {
 
         Travel existingTravel = getTravelById(id);
 
-        existingTravel.setClientId(updatedTravel.getClientId());
 
         if (updatedTravel.getDestination() != null
                 && updatedTravel.getDestination().getId() != null) {

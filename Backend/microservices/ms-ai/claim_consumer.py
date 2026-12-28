@@ -6,6 +6,7 @@ from threading import Event, Thread
 from uuid import uuid4
 
 import pika
+import assessments
 
 from settings import RABBITMQ_HOST, RABBITMQ_PORT, RABBITMQ_USERNAME, RABBITMQ_PASSWORD
 
@@ -49,11 +50,12 @@ def consume(stop):
                         log.exception("Invalid claim moved to DLQ")
                         channel.basic_reject(method.delivery_tag, requeue=False)
                         continue
+                    assessments.save("claim", result)
                     channel.basic_publish(EXCHANGE, "claim.scored", json.dumps(result).encode(),
                                           pika.BasicProperties(content_type="application/json",
                                                                delivery_mode=2), mandatory=True)
                     channel.basic_ack(method.delivery_tag)
-        except pika.exceptions.AMQPError:
+        except (pika.exceptions.AMQPError, assessments.sqlite3.Error):
             log.exception("Claim consumer disconnected")
             stop.wait(5)
 

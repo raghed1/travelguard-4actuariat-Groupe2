@@ -70,6 +70,12 @@ export const routes: Routes = [
           import('./features/compensations/compensations').then((m) => m.Compensations),
       },
       {
+        path: 'intelligence-artificielle',
+        title: 'Intelligence artificielle',
+        canActivate: [authGuard('AGENT', 'GESTIONNAIRE', 'ADMIN')],
+        loadComponent: () => import('./features/admin/assessments').then((m) => m.Assessments),
+      },
+      {
         path: 'services',
         title: 'État des services',
         canActivate: [authGuard('ADMIN')],

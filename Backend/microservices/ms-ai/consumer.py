@@ -6,6 +6,7 @@ import pika
 from settings import RABBITMQ_HOST, RABBITMQ_PORT, RABBITMQ_USERNAME, RABBITMQ_PASSWORD, RABBITMQ_QUEUE
 
 from risk_scoring import calculate_risk
+import assessments
 
 consumer_thread = None
 stop_event = threading.Event()
@@ -28,6 +29,7 @@ def process_contract(message):
 
     # Calcul du risque
     result = calculate_risk(message)
+    assessments.save("contract", result)
 
     print("\n========== SCORING TRAVELGUARD ==========")
     print(f"Contract ID : {result['contractId']}")

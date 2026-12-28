@@ -27,3 +27,9 @@ def authenticate(auth: str = Depends(login)):
     roles = claims.get("realm_access", {}).get("roles", [])
     if not {"CLIENT", "AGENT", "GESTIONNAIRE", "ADMIN"}.intersection(roles):
         raise HTTPException(403, "TravelGuard role required")
+    return roles
+
+
+def staff(roles=Depends(authenticate)):
+    if not {"AGENT", "GESTIONNAIRE", "ADMIN"}.intersection(roles):
+        raise HTTPException(403, "Staff role required")

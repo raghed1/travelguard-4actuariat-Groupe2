@@ -83,7 +83,7 @@ public class ContractServiceImpl implements ContractService {
         // VALIDATE TRAVEL INFORMATION
         if (travel == null ||
                 travel.id() == null ||
-                travel.clientId() == null ||
+                travel.ownerSubject() == null || travel.ownerSubject().isBlank() ||
                 travel.destination() == null) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
@@ -200,7 +200,7 @@ public class ContractServiceImpl implements ContractService {
         // VALIDATE TRAVEL INFORMATION
         if (travel == null ||
                 travel.id() == null ||
-                travel.clientId() == null ||
+                travel.ownerSubject() == null || travel.ownerSubject().isBlank() ||
                 travel.destination() == null ||
                 travel.departureDate() == null ||
                 travel.returnDate() == null) {

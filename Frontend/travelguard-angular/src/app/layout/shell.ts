@@ -58,6 +58,7 @@ export class Shell {
     const items: NavItem[] = [
       home,
       { path: '/reclamations', label: 'Réclamations', icon: 'file' },
+      { path: '/intelligence-artificielle', label: 'Intelligence artificielle', icon: 'pulse' },
       { path: '/indemnisations', label: 'Indemnisations', icon: 'bank' },
       { path: '/voyages', label: 'Voyages', icon: 'plane' },
     ];

@@ -23,6 +23,7 @@ public class TravelController {
             @org.springframework.security.core.annotation.AuthenticationPrincipal
             org.springframework.security.oauth2.jwt.Jwt jwt) {
         travel.setId(null);
+        travel.setClientId(null);
         travel.setOwnerSubject(jwt.getSubject());
         return travelService.createTravel(travel);
     }

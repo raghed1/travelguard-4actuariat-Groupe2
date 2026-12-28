@@ -1,0 +1,133 @@
+TRAVELGUARD — ENDPOINTS DE DÉMONSTRATION
+
+APPLICATION ANGULAR (Chrome)
+http://localhost:4200/
+http://localhost:4200/tableau-de-bord
+http://localhost:4200/voyages
+http://localhost:4200/destinations
+http://localhost:4200/contrats
+http://localhost:4200/contrats/3
+http://localhost:4200/garanties
+http://localhost:4200/reclamations
+http://localhost:4200/reclamations/nouvelle
+http://localhost:4200/reclamations/3
+http://localhost:4200/indemnisations
+http://localhost:4200/intelligence-artificielle
+http://localhost:4200/services
+http://localhost:4200/acces-refuse
+
+INFRASTRUCTURE
+Eureka           http://localhost:8761/
+Swagger          http://localhost:8020/swagger-ui/index.html
+Gateway          http://localhost:8020/actuator/health
+Config Server    http://localhost:8888/actuator/health
+Keycloak         http://localhost:8180/admin/
+RabbitMQ Docker  http://localhost:15673/
+
+TESTS PUBLICS (GET)
+http://localhost:8020/api/voyage/voyage/test
+http://localhost:8020/api/assurance/assurance/test
+http://localhost:8020/api/reclamation/claims/test
+http://localhost:8020/api/indemnisation/config-check
+http://localhost:8020/api/ai/health
+
+CONFIG SERVER (Basic Auth : travelguard-config et CONFIG_SERVER_PASSWORD du fichier .env)
+http://localhost:8888/ms-indemnisation/default
+http://localhost:8888/ms-assurance/default
+http://localhost:8888/voyage/default
+http://localhost:8888/ms-reclamation/default
+http://localhost:8888/travelguard-ai/default
+http://localhost:8888/ApiGateway/default
+
+API MÉTIER — Swagger ou Postman
+Jeton Bearer Keycloak pour les routes protégées. Remplacer les paramètres entre accolades.
+Les documents OpenAPI sont publics. Les opérations autres que GET peuvent modifier les données.
+
+INDEMNISATION
+OpenAPI  http://localhost:8020/api/indemnisation/v3/api-docs
+POST    http://localhost:8020/api/indemnisation/compensations/{id}/payment
+POST    http://localhost:8020/api/indemnisation/compensations/{id}/calculate
+GET     http://localhost:8020/api/indemnisation/config-check
+GET     http://localhost:8020/api/indemnisation/compensations
+GET     http://localhost:8020/api/indemnisation/compensations/{id}
+GET     http://localhost:8020/api/indemnisation/compensations/mine
+
+VOYAGE
+OpenAPI  http://localhost:8020/api/voyage/v3/api-docs
+GET     http://localhost:8020/api/voyage/api/travels/{id}
+PUT     http://localhost:8020/api/voyage/api/travels/{id}
+DELETE  http://localhost:8020/api/voyage/api/travels/{id}
+GET     http://localhost:8020/api/voyage/api/destinations/{id}
+PUT     http://localhost:8020/api/voyage/api/destinations/{id}
+DELETE  http://localhost:8020/api/voyage/api/destinations/{id}
+GET     http://localhost:8020/api/voyage/api/travels
+POST    http://localhost:8020/api/voyage/api/travels
+GET     http://localhost:8020/api/voyage/api/destinations
+POST    http://localhost:8020/api/voyage/api/destinations
+PATCH   http://localhost:8020/api/voyage/api/travels/{id}/status?status={status}
+GET     http://localhost:8020/api/voyage/voyage/test
+GET     http://localhost:8020/api/voyage/api/travels/mine
+GET     http://localhost:8020/api/voyage/api/travels/client/{clientId}
+
+ASSURANCE
+OpenAPI  http://localhost:8020/api/assurance/v3/api-docs
+GET     http://localhost:8020/api/assurance/api/guarantees/{id}
+PUT     http://localhost:8020/api/assurance/api/guarantees/{id}
+DELETE  http://localhost:8020/api/assurance/api/guarantees/{id}
+GET     http://localhost:8020/api/assurance/api/contracts/{id}
+PUT     http://localhost:8020/api/assurance/api/contracts/{id}
+DELETE  http://localhost:8020/api/assurance/api/contracts/{id}
+PUT     http://localhost:8020/api/assurance/api/contracts/{id}/finalize
+GET     http://localhost:8020/api/assurance/api/contracts/contract-guarantees/{id}
+PUT     http://localhost:8020/api/assurance/api/contracts/contract-guarantees/{id}
+DELETE  http://localhost:8020/api/assurance/api/contracts/contract-guarantees/{id}
+GET     http://localhost:8020/api/assurance/api/guarantees
+POST    http://localhost:8020/api/assurance/api/guarantees
+GET     http://localhost:8020/api/assurance/api/contracts
+POST    http://localhost:8020/api/assurance/api/contracts
+POST    http://localhost:8020/api/assurance/api/contracts/{contractId}/guarantees/{guaranteeId}
+GET     http://localhost:8020/api/assurance/assurance/test
+GET     http://localhost:8020/api/assurance/api/contracts/{contractId}/guarantees
+GET     http://localhost:8020/api/assurance/api/contracts/mine
+
+RECLAMATION
+OpenAPI  http://localhost:8020/api/reclamation/v3/api-docs
+GET     http://localhost:8020/api/reclamation/claims/{id}
+PUT     http://localhost:8020/api/reclamation/claims/{id}
+DELETE  http://localhost:8020/api/reclamation/claims/{id}
+PUT     http://localhost:8020/api/reclamation/claims/{id}/status
+GET     http://localhost:8020/api/reclamation/claims
+POST    http://localhost:8020/api/reclamation/claims
+GET     http://localhost:8020/api/reclamation/claims/{id}/documents
+POST    http://localhost:8020/api/reclamation/claims/{id}/documents
+GET     http://localhost:8020/api/reclamation/claims/{id}/history
+GET     http://localhost:8020/api/reclamation/claims/test
+GET     http://localhost:8020/api/reclamation/claims/client/{clientId}
+
+AI
+OpenAPI  http://localhost:8020/api/ai/openapi.json
+GET     http://localhost:8020/api/ai/assessments
+GET     http://localhost:8020/api/ai/
+GET     http://localhost:8020/api/ai/health
+GET     http://localhost:8020/api/ai/config-check
+
+FILTRE DES RÉCLAMATIONS
+GET     http://localhost:8020/api/reclamation/claims?status=SUBMITTED
+
+ACTUATOR GATEWAY (jeton ADMIN)
+GET     http://localhost:8020/actuator
+GET     http://localhost:8020/actuator/info
+GET     http://localhost:8020/actuator/metrics
+GET     http://localhost:8020/actuator/metrics/{metricName}
+GET     http://localhost:8020/actuator/circuitbreakers
+GET     http://localhost:8020/actuator/circuitbreakerevents
+POST    http://localhost:8020/actuator/refresh
+
+KEYCLOAK
+GET     http://localhost:8180/realms/travelguard/.well-known/openid-configuration
+POST    http://localhost:8180/realms/travelguard/protocol/openid-connect/token
+GET     http://localhost:8180/realms/travelguard/protocol/openid-connect/certs
+
+CIRCUIT BREAKER
+GET     http://localhost:8020/api/indemnisation/config-check
+Service disponible : UP. En cas de panne : fallback HTTP 503.
