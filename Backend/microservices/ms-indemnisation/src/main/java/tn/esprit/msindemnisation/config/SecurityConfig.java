@@ -1,4 +1,4 @@
-package tn.esprit.msindemnisation;
+package tn.esprit.msindemnisation.config;
 
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;

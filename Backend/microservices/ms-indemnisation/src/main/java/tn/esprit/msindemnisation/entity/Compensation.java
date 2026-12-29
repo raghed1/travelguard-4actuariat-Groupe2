@@ -1,4 +1,4 @@
-package tn.esprit.msindemnisation;
+package tn.esprit.msindemnisation.entity;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
