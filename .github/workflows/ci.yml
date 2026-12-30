@@ -1,0 +1,68 @@
+# Integration continue : a chaque push sur main et a chaque pull request,
+# GitHub compile les services, teste MS3 (reclamations) puis construit son image Docker.
+name: CI TravelGuard
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: # bouton "Run workflow" dans l'onglet Actions
+
+permissions:
+  contents: read
+
+jobs:
+  tests-reclamation:
+    name: MS3 - tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+      - name: Compiler et lancer les tests
+        working-directory: Backend/microservices/ms-reclamations
+        run: mvn -B -ntp verify
+      - name: Garder le rapport des tests
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapport-tests-reclamation
+          path: Backend/microservices/ms-reclamations/target/surefire-reports
+
+  image-reclamation:
+    name: MS3 - image Docker
+    needs: tests-reclamation # pas d'image si un test echoue
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Construire l'image
+        run: docker build -t ms-reclamation:${{ github.sha }} Backend/microservices/ms-reclamations
+      - name: Afficher l'image
+        run: docker image ls ms-reclamation
+
+  compiler:
+    name: Compiler ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false # une erreur dans un service n'arrete pas les autres
+      matrix:
+        service:
+          - eureka-server
+          - config-server
+          - api-gateway
+          - microservices/ms-assurance
+          - microservices/ms-voyage
+          - microservices/ms-indemnisation
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+      - name: Compiler
+        working-directory: Backend/${{ matrix.service }}
+        run: mvn -B -ntp -Dmaven.test.skip=true package
