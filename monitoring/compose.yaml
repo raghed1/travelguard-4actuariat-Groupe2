@@ -1,0 +1,42 @@
+# Monitoring de TravelGuard : Prometheus (collecte) + Grafana (affichage).
+# L'application doit deja etre demarree avec le compose.yaml principal. Ensuite, depuis la racine :
+#   docker compose -f monitoring/compose.yaml up -d
+name: travelguard-monitoring
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=2d
+      - --storage.tsdb.retention.size=200MB
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alert.rules.yml:/etc/prometheus/alert.rules.yml:ro
+      - prometheus-data:/prometheus
+    ports: ["127.0.0.1:9090:9090"]
+    networks: [travelguard]
+
+  # Premiere connexion : admin / admin
+  grafana:
+    image: grafana/grafana:13.0.16
+    restart: unless-stopped
+    depends_on: [prometheus]
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports: ["127.0.0.1:3000:3000"]
+    networks: [travelguard]
+
+networks:
+  # Reseau deja cree par le compose.yaml principal : Prometheus y trouve MS3 par son nom
+  travelguard:
+    name: travelguard_default
+    external: true
+
+volumes:
+  prometheus-data:
+  grafana-data:

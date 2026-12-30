@@ -1,0 +1,14 @@
+# Visibles dans Prometheus : http://localhost:9090/alerts
+groups:
+  - name: travelguard
+    rules:
+      - alert: MS3Arrete
+        expr: up{job="ms-reclamation"} == 0
+        for: 15s
+        annotations:
+          summary: "MS3 ne repond plus a Prometheus"
+
+      - alert: MessageEnErreur
+        expr: rabbitmq_detailed_queue_messages{queue=~".*[.]dlq"} > 0
+        annotations:
+          summary: "Un message n'a pas pu etre traite : {{ $labels.queue }}"

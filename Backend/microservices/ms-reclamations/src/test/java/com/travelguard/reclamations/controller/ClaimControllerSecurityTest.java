@@ -87,6 +87,14 @@ class ClaimControllerSecurityTest {
         expect(200, null, get("/claims/test"));
     }
 
+    // 404 et non 401 : l'acces est permis, mais Actuator n'est pas charge dans ce test web
+    @Test
+    void metriquesPrometheus_publiques_maisPasLeResteDActuator() throws Exception {
+        expect(404, null, get("/actuator/prometheus"));
+        expect(401, null, get("/actuator/metrics"));
+        expect(403, "lina", get("/actuator/metrics"));
+    }
+
     @Test
     void declarer_seulementClient_etClientIdPrisDansLeJeton() throws Exception {
         expect(201, "lina", post("/claims").content("{\"clientId\":\"sub-omar\"}"));
