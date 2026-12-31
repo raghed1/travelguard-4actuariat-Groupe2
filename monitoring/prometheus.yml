@@ -7,6 +7,12 @@ rule_files:
   - /etc/prometheus/alert.rules.yml
 
 scrape_configs:
+  # MS2 : requetes, erreurs, temps de reponse, memoire (Actuator + Micrometer)
+  - job_name: ms-voyage
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["voyage:8100"]
+
   # MS3 : requetes, erreurs, temps de reponse, memoire (Actuator + Micrometer)
   - job_name: ms-reclamation
     metrics_path: /actuator/prometheus
