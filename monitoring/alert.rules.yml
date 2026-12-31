@@ -2,6 +2,12 @@
 groups:
   - name: travelguard
     rules:
+      - alert: MSAssuranceArrete
+        expr: up{job="ms-assurance"} == 0
+        for: 15s
+        annotations:
+          summary: "MS Assurance ne repond plus a Prometheus"
+
       - alert: MSVoyageArrete
         expr: up{job="ms-voyage"} == 0
         for: 15s

@@ -1,6 +1,5 @@
 package esprit.msassurance.client;
 
-;
 
 import esprit.msassurance.dto.TravelResponse;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -13,3 +12,4 @@ public interface TravelClient {
     @GetMapping("/api/travels/{id}")
     TravelResponse getTravelById(@PathVariable("id") Long id);
 }
+

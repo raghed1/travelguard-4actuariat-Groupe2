@@ -7,6 +7,12 @@ rule_files:
   - /etc/prometheus/alert.rules.yml
 
 scrape_configs:
+  # MS1 : requetes, erreurs, temps de reponse, memoire (Actuator + Micrometer)
+  - job_name: ms-assurance
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["assurance:8081"]
+
   # MS2 : requetes, erreurs, temps de reponse, memoire (Actuator + Micrometer)
   - job_name: ms-voyage
     metrics_path: /actuator/prometheus

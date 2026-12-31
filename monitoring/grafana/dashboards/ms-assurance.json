@@ -1,0 +1,344 @@
+{
+  "uid": "travelguard-ms1-assurance",
+  "title": "TravelGuard - MS1 Assurance",
+  "tags": [
+    "travelguard",
+    "assurance"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "État de MS Assurance",
+      "type": "stat",
+      "description": "Prometheus arrive-t-il à lire MS Assurance ?",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "up{job=\"ms-assurance\"}",
+          "legendFormat": "",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": { "text": "✔ En marche", "color": "#0aac23" },
+                "0": { "text": "✖ Arrêté", "color": "#dc3c3d" }
+              }
+            }
+          ],
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "text", "value": null }]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 2,
+      "title": "Requêtes (5 min)",
+      "type": "stat",
+      "description": "Appels à l'API Assurance, sans les appels techniques /actuator.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum(increase(http_server_requests_seconds_count{job=\"ms-assurance\",uri!~\"/actuator.*\"}[5m])) or vector(0)",
+          "legendFormat": "",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "short",
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "text", "value": null }]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Temps moyen (5 min)",
+      "type": "stat",
+      "description": "Durée moyenne d'une requête sur MS Assurance.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum(rate(http_server_requests_seconds_sum{job=\"ms-assurance\",uri!~\"/actuator.*\"}[5m])) / (sum(rate(http_server_requests_seconds_count{job=\"ms-assurance\",uri!~\"/actuator.*\"}[5m])) > 0)",
+          "legendFormat": "",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 2,
+          "noValue": "aucune requête",
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "text", "value": null }]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 4,
+      "title": "Mémoire Java",
+      "type": "stat",
+      "description": "Part de la mémoire autorisée (384 Mo dans le Dockerfile).",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum(jvm_memory_used_bytes{job=\"ms-assurance\",area=\"heap\"}) / sum(jvm_memory_max_bytes{job=\"ms-assurance\",area=\"heap\"} > 0)",
+          "legendFormat": "",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 0,
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "text", "value": null }]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 5,
+      "title": "Requêtes par minute, selon la réponse",
+      "type": "timeseries",
+      "description": "2xx : réussi. 4xx : refusé (401 sans jeton, 403 rôle interdit, 404 introuvable). 5xx : erreur serveur.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 0, "y": 4, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum(increase(http_server_requests_seconds_count{job=\"ms-assurance\",uri!~\"/actuator.*\",status=~\"2..\"}[1m])) or vector(0)",
+          "legendFormat": "Réussies (2xx)"
+        },
+        {
+          "refId": "B",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum(increase(http_server_requests_seconds_count{job=\"ms-assurance\",uri!~\"/actuator.*\",status=~\"4..\"}[1m])) or vector(0)",
+          "legendFormat": "Refusées (4xx)"
+        },
+        {
+          "refId": "C",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum(increase(http_server_requests_seconds_count{job=\"ms-assurance\",uri!~\"/actuator.*\",status=~\"5..\"}[1m])) or vector(0)",
+          "legendFormat": "Erreurs serveur (5xx)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "axisSoftMin": 0,
+            "spanNulls": false
+          },
+          "color": { "mode": "palette-classic" },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Réussies (2xx)" },
+            "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#338ced" } }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Refusées (4xx)" },
+            "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#e76624" } }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Erreurs serveur (5xx)" },
+            "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#dc3c3d" } }]
+          }
+        ]
+      },
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Messages en attente dans RabbitMQ (MS Assurance)",
+      "type": "timeseries",
+      "description": "Normalement 0. Si l'IA est arrêtée, les contrats finalisés attendent dans cette file.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 12, "y": 4, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "rabbitmq_detailed_queue_messages{queue=\"travelguard.contract.finalized\"}",
+          "legendFormat": "MS Assurance → IA (travelguard.contract.finalized)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "axisSoftMin": 0,
+            "spanNulls": false
+          },
+          "color": { "mode": "fixed", "fixedColor": "#00a888" },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Mémoire Java (heap)",
+      "type": "timeseries",
+      "description": "Monte puis redescend : Java libère la mémoire tout seul.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 0, "y": 12, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum(jvm_memory_used_bytes{job=\"ms-assurance\",area=\"heap\"})",
+          "legendFormat": "Mémoire utilisée"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "axisSoftMin": 0,
+            "spanNulls": false
+          },
+          "color": { "mode": "fixed", "fixedColor": "#338ced" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "showLegend": false, "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Requêtes depuis le démarrage de MS Assurance, par endpoint",
+      "type": "table",
+      "description": "Chaque ligne : méthode, adresse et code de réponse.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 12, "y": 12, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum by (method, uri, status) (http_server_requests_seconds_count{job=\"ms-assurance\",uri!~\"/actuator.*\"})",
+          "legendFormat": "",
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "left" },
+          "color": { "mode": "fixed", "fixedColor": "text" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [{ "displayName": "Nombre", "desc": true }]
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": { "Time": true },
+            "indexByName": { "method": 0, "uri": 1, "status": 2, "Value": 3 },
+            "renameByName": {
+              "method": "Méthode",
+              "uri": "Adresse",
+              "status": "Code",
+              "Value": "Nombre"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

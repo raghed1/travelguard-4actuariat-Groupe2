@@ -130,7 +130,7 @@ services:
           [[ "$$status" == *" 200 "* ]]
 
   eureka:
-    build: {context: ./Backend, args: {MODULE: eureka-server}}
+    build: ./Backend/eureka-server
     restart: unless-stopped
     environment:
       EUREKA_INSTANCE_HOSTNAME: eureka
@@ -141,7 +141,7 @@ services:
       test: ["CMD", "curl", "-fsS", "http://localhost:8761/"]
 
   config-server:
-    build: {context: ./Backend, args: {MODULE: config-server}}
+    build: ./Backend/config-server
     restart: unless-stopped
     depends_on:
       eureka: {condition: service_healthy}
@@ -187,7 +187,7 @@ services:
       test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
 
   indemnisation:
-    build: {context: ./Backend, args: {MODULE: microservices/ms-indemnisation}}
+    build: ./Backend/microservices/ms-indemnisation
     restart: unless-stopped
     depends_on:
       <<: *ready
@@ -202,7 +202,7 @@ services:
       test: ["CMD", "curl", "-fsS", "http://localhost:8086/actuator/health"]
 
   reclamation:
-    build: {context: ./Backend, args: {MODULE: microservices/ms-reclamations}}
+    build: ./Backend/microservices/ms-reclamations
     restart: unless-stopped
     depends_on:
       <<: *ready
@@ -215,7 +215,7 @@ services:
       test: ["CMD", "curl", "-fsS", "http://localhost:8084/actuator/health"]
 
   api-gateway:
-    build: {context: ./Backend, args: {MODULE: api-gateway}}
+    build: ./Backend/api-gateway
     restart: unless-stopped
     depends_on:
       <<: *ready
