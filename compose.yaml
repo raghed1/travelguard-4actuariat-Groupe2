@@ -157,7 +157,7 @@ services:
       test: ["CMD", "curl", "-fsS", "http://localhost:8888/actuator/health"]
 
   voyage:
-    build: {context: ./Backend, args: {MODULE: microservices/ms-voyage}}
+    build: ./Backend/microservices/ms-voyage
     restart: unless-stopped
     depends_on:
       <<: *ready
